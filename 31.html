@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<script id="sem-cache">if("serviceWorker"in navigator)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});if(window.caches)caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})}).catch(function(){});</script>
+<style id="tela-firme">html{height:100%;overflow:hidden;overscroll-behavior:auto!important}body{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}</style><script id="tela-firme-guarda">(function(){var K="tela-firme:desligada";function desligar(){var s=document.getElementById("tela-firme");if(s)s.remove();var n=document.createElement("style");n.textContent="html,body{overscroll-behavior:auto!important}";(document.head||document.documentElement).appendChild(n);}try{if(localStorage.getItem(K)==="1"){desligar();return;}}catch(e){}var y0=0,el=null,p0=0,falhas=0;function rol(n){for(;n&&n.nodeType===1;n=n.parentElement){var c=getComputedStyle(n);if(/(auto|scroll)/.test(c.overflowY)&&n.scrollHeight>n.clientHeight+2)return n;}return null;}addEventListener("touchstart",function(e){if(e.touches.length!==1){el=null;return;}y0=e.touches[0].clientY;el=rol(e.target);p0=el?el.scrollTop:0;},{passive:true,capture:true});addEventListener("touchend",function(e){if(!el)return;var dy=e.changedTouches[0].clientY-y0;if(Math.abs(dy)<60)return;var a=el,pp=p0,max=a.scrollHeight-a.clientHeight,podia=dy<0?pp<max-2:pp>2;if(!podia)return;setTimeout(function(){if(Math.abs(a.scrollTop-pp)<1){falhas++;if(falhas>=2){try{localStorage.setItem(K,"1")}catch(x){}desligar();}}else falhas=0;},300);},{passive:true,capture:true});})();</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Detector de Modelos e Chaves</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f172a;--bg2:#1e293b;--bg3:#334155;
+  --borda:#475569;--texto:#f1f5f9;--texto2:#94a3b8;
+  --verde:#22c55e;--vermelho:#ef4444;--amarelo:#f59e0b;
+  --azul:#6366f1;--radius:10px;
+}
+body{background:var(--bg);color:var(--texto);font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;min-height:100vh;padding:16px}
+h1{color:var(--azul);font-size:20px;margin-bottom:4px}
+.sub{color:var(--texto2);font-size:13px;margin-bottom:20px}
+
+/* ÁREA DE IMPORTAR */
+.card{background:var(--bg2);border:1px solid var(--borda);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+.card h2{font-size:14px;color:var(--texto2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px}
+
+.botoes-importar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.btn{padding:9px 16px;border-radius:var(--radius);border:none;cursor:pointer;font-size:13px;font-weight:600;transition:all .15s}
+.btn-primario{background:var(--azul);color:#fff}
+.btn-primario:hover{opacity:.85}
+.btn-secundario{background:var(--bg3);color:var(--texto);border:1px solid var(--borda)}
+.btn-secundario:hover{border-color:var(--azul);color:var(--azul)}
+.btn-verde{background:var(--verde);color:#fff}
+.btn-verde:hover{opacity:.85}
+.btn-vermelho{background:var(--vermelho);color:#fff}
+.btn-vermelho:hover{opacity:.85}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+#input-arquivo{display:none}
+
+#area-colar{
+  width:100%;min-height:120px;max-height:260px;
+  background:var(--bg3);border:1px solid var(--borda);
+  color:var(--texto);padding:12px;border-radius:var(--radius);
+  font-family:'Courier New',monospace;font-size:12px;
+  resize:vertical;outline:none;
+}
+#area-colar:focus{border-color:var(--azul)}
+#area-colar::placeholder{color:var(--texto2)}
+
+.info-arquivo{font-size:12px;color:var(--verde);margin-top:8px;display:none}
+
+/* RESULTADOS */
+.secao{margin-bottom:12px}
+.secao-titulo{
+  font-size:13px;font-weight:700;margin-bottom:8px;
+  display:flex;align-items:center;gap:6px
+}
+.badge{
+  display:inline-block;padding:2px 8px;border-radius:20px;
+  font-size:11px;font-weight:700
+}
+.badge-verde{background:rgba(34,197,94,.15);color:var(--verde);border:1px solid var(--verde)}
+.badge-amarelo{background:rgba(245,158,11,.15);color:var(--amarelo);border:1px solid var(--amarelo)}
+.badge-vermelho{background:rgba(239,68,68,.15);color:var(--vermelho);border:1px solid var(--vermelho)}
+.badge-azul{background:rgba(99,102,241,.15);color:#818cf8;border:1px solid #6366f1}
+
+.item-lista{
+  background:var(--bg3);border:1px solid var(--borda);
+  border-radius:8px;padding:10px 14px;margin-bottom:6px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap
+}
+.item-nome{flex:1;font-family:'Courier New',monospace;font-size:12px;word-break:break-all}
+.item-info{font-size:11px;color:var(--texto2)}
+.seta{color:var(--amarelo);font-size:16px}
+.item-novo{color:var(--verde);font-family:'Courier New',monospace;font-size:12px}
+
+/* SUBSTITUIÇÃO */
+.sub-campo{
+  display:flex;gap:8px;align-items:center;
+  background:var(--bg3);border:1px solid var(--borda);
+  border-radius:8px;padding:8px 12px;margin-bottom:6px;flex-wrap:wrap
+}
+.sub-campo input{
+  background:var(--bg);border:1px solid var(--borda);
+  color:var(--texto);padding:6px 10px;border-radius:6px;
+  font-family:'Courier New',monospace;font-size:12px;
+  outline:none;flex:1;min-width:120px
+}
+.sub-campo input:focus{border-color:var(--azul)}
+.sub-label{font-size:11px;color:var(--texto2);white-space:nowrap}
+
+/* CÓDIGO RESULTADO */
+#area-resultado{
+  width:100%;min-height:160px;max-height:320px;
+  background:var(--bg3);border:1px solid var(--borda);
+  color:var(--texto);padding:12px;border-radius:var(--radius);
+  font-family:'Courier New',monospace;font-size:12px;
+  resize:vertical;outline:none;
+}
+
+.vazio{color:var(--texto2);font-size:13px;text-align:center;padding:20px}
+.contador{font-size:12px;color:var(--texto2);margin-top:6px}
+
+/* TOAST */
+#toast{
+  position:fixed;bottom:20px;left:50%;
+  transform:translateX(-50%) translateY(20px);
+  background:var(--bg3);border:1px solid var(--borda);
+  color:var(--texto);padding:10px 20px;border-radius:20px;
+  font-size:13px;opacity:0;transition:all .3s;
+  z-index:999;pointer-events:none;white-space:nowrap
+}
+#toast.vis{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<h1>🔍 Detector de Modelos e Chaves</h1>
+<p class="sub">Importe ou cole qualquer código — detecta provedores, modelos, chaves e corrige automaticamente</p>
+
+<!-- IMPORTAR -->
+<div class="card">
+  <h2>📂 1. Importar código</h2>
+  <div class="botoes-importar">
+    <button class="btn btn-primario" onclick="document.getElementById('input-arquivo').click()">📁 Importar arquivo</button>
+    <button class="btn btn-secundario" onclick="limparCodigo()">🗑️ Limpar</button>
+  </div>
+  <input type="file" id="input-arquivo" accept=".html,.js,.ts,.jsx,.tsx,.txt,.json,.py">
+  <textarea id="area-colar" placeholder="Cole aqui o código para analisar... (HTML, JS, Python — qualquer formato)"></textarea>
+  <div class="info-arquivo" id="info-arquivo"></div>
+  <div style="margin-top:10px">
+    <button class="btn btn-primario" id="btn-analisar" onclick="analisar()">🔍 Analisar código</button>
+  </div>
+</div>
+
+<!-- RESULTADOS -->
+<div class="card" id="card-resultados" style="display:none">
+  <h2>📊 2. Resultados da análise</h2>
+
+  <div class="secao">
+    <div class="secao-titulo">🏢 Provedores encontrados <span id="badge-provedores" class="badge badge-azul">0</span></div>
+    <div id="lista-provedores"><div class="vazio">Nenhum encontrado</div></div>
+  </div>
+
+  <div class="secao">
+    <div class="secao-titulo">🤖 Modelos encontrados <span id="badge-modelos" class="badge badge-azul">0</span></div>
+    <div id="lista-modelos"><div class="vazio">Nenhum encontrado</div></div>
+  </div>
+
+  <div class="secao">
+    <div class="secao-titulo">🔑 Chaves / prefixos encontrados <span id="badge-chaves" class="badge badge-azul">0</span></div>
+    <div id="lista-chaves"><div class="vazio">Nenhum encontrado</div></div>
+  </div>
+
+  <div class="secao">
+    <div class="secao-titulo">🌐 Endpoints / URLs encontrados <span id="badge-endpoints" class="badge badge-azul">0</span></div>
+    <div id="lista-endpoints"><div class="vazio">Nenhum encontrado</div></div>
+  </div>
+</div>
+
+<!-- SUBSTITUIÇÕES -->
+<div class="card" id="card-subs" style="display:none">
+  <h2>✏️ 3. Substituições sugeridas</h2>
+  <p style="font-size:12px;color:var(--texto2);margin-bottom:12px">Edite os campos "Novo" se quiser mudar. Desmarque o que não quer substituir.</p>
+  <div id="lista-subs"></div>
+  <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+    <button class="btn btn-verde" onclick="aplicarSubstituicoes()">✅ Aplicar todas as substituições</button>
+    <button class="btn btn-secundario" onclick="adicionarSubManual()">➕ Adicionar substituição manual</button>
+  </div>
+</div>
+
+<!-- RESULTADO FINAL -->
+<div class="card" id="card-final" style="display:none">
+  <h2>💾 4. Código corrigido</h2>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+    <button class="btn btn-verde" onclick="baixarCodigo()">⬇️ Baixar arquivo corrigido</button>
+    <button class="btn btn-secundario" onclick="copiarResultado()">📋 Copiar código</button>
+    <button class="btn btn-secundario" onclick="voltarParaEditar()">↩️ Voltar e editar mais</button>
+  </div>
+  <textarea id="area-resultado" readonly></textarea>
+  <div class="contador" id="contador-subs"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ─────────────────────────────────────────
+// BANCO DE DADOS DE MODELOS ATUAIS
+// ─────────────────────────────────────────
+const MODELOS_ATUAIS = {
+  // OPENAI
+  'gpt-3.5-turbo':          { novo: 'gpt-4o-mini',        provedor: 'OpenAI',    motivo: 'GPT-3.5 descontinuado' },
+  'gpt-3.5-turbo-16k':      { novo: 'gpt-4o-mini',        provedor: 'OpenAI',    motivo: 'GPT-3.5 descontinuado' },
+  'gpt-4':                  { novo: 'gpt-4o',              provedor: 'OpenAI',    motivo: 'GPT-4 substituído pelo 4o' },
+  'gpt-4-32k':              { novo: 'gpt-4o',              provedor: 'OpenAI',    motivo: 'GPT-4-32k descontinuado' },
+  'gpt-4-turbo-preview':    { novo: 'gpt-4o',              provedor: 'OpenAI',    motivo: 'Preview substituído' },
+  'gpt-4-vision-preview':   { novo: 'gpt-4o',              provedor: 'OpenAI',    motivo: 'Vision integrado no 4o' },
+  'gpt-4o':                 { novo: null,                  provedor: 'OpenAI',    motivo: 'Atual ✅' },
+  'gpt-4o-mini':            { novo: null,                  provedor: 'OpenAI',    motivo: 'Atual ✅' },
+  'o1-preview':             { novo: 'o1',                  provedor: 'OpenAI',    motivo: 'Preview substituído' },
+  'o1-mini':                { novo: null,                  provedor: 'OpenAI',    motivo: 'Atual ✅' },
+  'o3-mini':                { novo: null,                  provedor: 'OpenAI',    motivo: 'Atual ✅' },
+
+  // GEMINI
+  'gemini-pro':             { novo: 'gemini-2.0-flash',    provedor: 'Gemini',    motivo: 'gemini-pro descontinuado' },
+  'gemini-pro-vision':      { novo: 'gemini-2.0-flash',    provedor: 'Gemini',    motivo: 'Vision integrado no Flash' },
+  'gemini-1.0-pro':         { novo: 'gemini-2.0-flash',    provedor: 'Gemini',    motivo: '1.0 descontinuado' },
+  'gemini-1.5-pro':         { novo: null,                  provedor: 'Gemini',    motivo: 'Atual ✅' },
+  'gemini-1.5-flash':       { novo: null,                  provedor: 'Gemini',    motivo: 'Atual ✅' },
+  'gemini-1.5-flash-8b':    { novo: null,                  provedor: 'Gemini',    motivo: 'Atual ✅' },
+  'gemini-2.0-flash':       { novo: null,                  provedor: 'Gemini',    motivo: 'Atual ✅' },
+  'gemini-2.5-flash-preview-05-20': { novo: null,          provedor: 'Gemini',    motivo: 'Atual ✅' },
+
+  // CLAUDE
+  'claude-1':               { novo: 'claude-3-5-haiku-20241022', provedor: 'Claude', motivo: 'Claude 1 descontinuado' },
+  'claude-2':               { novo: 'claude-3-5-sonnet-20241022', provedor: 'Claude', motivo: 'Claude 2 descontinuado' },
+  'claude-2.1':             { novo: 'claude-3-5-sonnet-20241022', provedor: 'Claude', motivo: 'Claude 2.1 descontinuado' },
+  'claude-instant-1':       { novo: 'claude-3-5-haiku-20241022', provedor: 'Claude', motivo: 'Instant descontinuado' },
+  'claude-3-opus-20240229': { novo: 'claude-opus-4-5',     provedor: 'Claude',    motivo: 'Versão mais nova disponível' },
+  'claude-3-sonnet-20240229':{ novo: 'claude-3-5-sonnet-20241022', provedor: 'Claude', motivo: 'Versão mais nova disponível' },
+  'claude-3-haiku-20240307':{ novo: 'claude-3-5-haiku-20241022', provedor: 'Claude', motivo: 'Versão mais nova disponível' },
+  'claude-3-5-sonnet-20241022': { novo: null,              provedor: 'Claude',    motivo: 'Atual ✅' },
+  'claude-3-5-haiku-20241022':  { novo: null,              provedor: 'Claude',    motivo: 'Atual ✅' },
+  'claude-opus-4-5':        { novo: null,                  provedor: 'Claude',    motivo: 'Atual ✅' },
+  'claude-sonnet-4-5':      { novo: null,                  provedor: 'Claude',    motivo: 'Atual ✅' },
+
+  // DEEPSEEK
+  'deepseek-chat':          { novo: null,                  provedor: 'DeepSeek',  motivo: 'Atual ✅' },
+  'deepseek-coder':         { novo: 'deepseek-chat',       provedor: 'DeepSeek',  motivo: 'Coder integrado no Chat' },
+  'deepseek-reasoner':      { novo: null,                  provedor: 'DeepSeek',  motivo: 'Atual ✅' },
+  'deepseek-r1':            { novo: 'deepseek-reasoner',   provedor: 'DeepSeek',  motivo: 'Nome atualizado' },
+  'deepseek-v3':            { novo: 'deepseek-chat',       provedor: 'DeepSeek',  motivo: 'Use deepseek-chat' },
+
+  // GROQ
+  'llama2-70b-4096':        { novo: 'llama-3.3-70b-versatile', provedor: 'Groq', motivo: 'Llama 2 descontinuado' },
+  'mixtral-8x7b-32768':     { novo: null,                  provedor: 'Groq',      motivo: 'Atual ✅' },
+  'llama-3.1-70b-versatile':{ novo: 'llama-3.3-70b-versatile', provedor: 'Groq', motivo: 'Versão mais nova' },
+  'llama-3.3-70b-versatile':{ novo: null,                  provedor: 'Groq',      motivo: 'Atual ✅' },
+  'llama-3.1-8b-instant':   { novo: null,                  provedor: 'Groq',      motivo: 'Atual ✅' },
+};
+
+// Prefixos de chave por provedor
+const PREFIXOS_CHAVE = [
+  { regex: /['"`](AIza[A-Za-z0-9_\-]{35,})['"` ]/g,   provedor: 'Gemini',     prefixo: 'AIza',   aviso: null },
+  { regex: /['"`](AQ[A-Za-z0-9_\-]{35,})['"` ]/g,     provedor: 'Gemini',     prefixo: 'AQ',     aviso: null },
+  { regex: /['"`](sk-ant-[A-Za-z0-9_\-]{40,})['"` ]/g,provedor: 'Claude',     prefixo: 'sk-ant-',aviso: null },
+  { regex: /['"`](sk-or-[A-Za-z0-9_\-]{40,})['"` ]/g, provedor: 'OpenRouter', prefixo: 'sk-or-', aviso: null },
+  { regex: /['"`](gsk_[A-Za-z0-9_\-]{40,})['"` ]/g,   provedor: 'Groq',       prefixo: 'gsk_',   aviso: null },
+  { regex: /['"`](sk-[A-Za-z0-9_\-]{40,})['"` ]/g,    provedor: 'OpenAI/Monica', prefixo: 'sk-', aviso: null },
+];
+
+// Endpoints antigos → novos
+const ENDPOINTS_ANTIGOS = [
+  { antigo: 'https://api.openai.com/v1/engines/',       novo: 'https://api.openai.com/v1/chat/completions', motivo: 'Engines API descontinuada' },
+  { antigo: 'generativelanguage.googleapis.com/v1/',    novo: 'generativelanguage.googleapis.com/v1beta/',  motivo: 'v1beta é a versão atual' },
+  { antigo: '/v1/complete',                             novo: '/v1/messages',                               motivo: 'Claude usa /messages' },
+];
+
+// ─────────────────────────────────────────
+// ESTADO
+// ─────────────────────────────────────────
+let codigoOriginal = '';
+let nomeArquivo = 'codigo-corrigido';
+let resultadoAnalise = { provedores:[], modelos:[], chaves:[], endpoints:[] };
+let substituicoes = [];
+
+// ─────────────────────────────────────────
+// UTILITÁRIOS
+// ─────────────────────────────────────────
+function toast(msg, tempo=2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('vis');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('vis'), tempo);
+}
+
+function limparCodigo() {
+  document.getElementById('area-colar').value = '';
+  document.getElementById('info-arquivo').style.display = 'none';
+  document.getElementById('card-resultados').style.display = 'none';
+  document.getElementById('card-subs').style.display = 'none';
+  document.getElementById('card-final').style.display = 'none';
+  codigoOriginal = '';
+  nomeArquivo = 'codigo-corrigido';
+}
+
+// ─────────────────────────────────────────
+// IMPORTAR ARQUIVO
+// ─────────────────────────────────────────
+document.getElementById('input-arquivo').addEventListener('change', function(e) {
+  const arq = e.target.files[0];
+  if (!arq) return;
+  nomeArquivo = arq.name.replace(/\.[^.]+$/, '') + '-corrigido';
+  const ext = arq.name.split('.').pop().toLowerCase();
+
+  const reader = new FileReader();
+  reader.onload = ev => {
+    document.getElementById('area-colar').value = ev.target.result;
+    const info = document.getElementById('info-arquivo');
+    info.textContent = `✅ ${arq.name} carregado (${(arq.size/1024).toFixed(1)} KB)`;
+    info.style.display = 'block';
+    toast('✅ Arquivo carregado!');
+  };
+  reader.onerror = () => toast('❌ Erro ao ler arquivo');
+  reader.readAsText(arq, 'utf-8');
+  e.target.value = '';
+});
+
+// ─────────────────────────────────────────
+// ANALISAR
+// ─────────────────────────────────────────
+function analisar() {
+  const codigo = document.getElementById('area-colar').value.trim();
+  if (!codigo) { toast('⚠️ Cole ou importe um código primeiro'); return; }
+
+  codigoOriginal = codigo;
+  resultadoAnalise = { provedores: new Set(), modelos: [], chaves: [], endpoints: [] };
+
+  // ── Detectar modelos ──
+  const modelosEncontrados = [];
+  const todosModelos = Object.keys(MODELOS_ATUAIS);
+  for (const modelo of todosModelos) {
+    // Buscar como string no código
+    const regex = new RegExp(`['"\`]${modelo.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}['"\`]`, 'g');
+    const ocorrencias = [...codigo.matchAll(regex)];
+    if (ocorrencias.length > 0) {
+      const info = MODELOS_ATUAIS[modelo];
+      modelosEncontrados.push({
+        modelo,
+        provedor: info.provedor,
+        novo: info.novo,
+        motivo: info.motivo,
+        ocorrencias: ocorrencias.length,
+        desatualizado: !!info.novo
+      });
+      resultadoAnalise.provedores.add(info.provedor);
+    }
+  }
+
+  // Detectar modelos não catalogados (qualquer string que pareça modelo)
+  const regexModelo = /['"`]((?:gpt|claude|gemini|llama|mistral|deepseek|mixtral|falcon|qwen|phi|solar|command|titan|nova|micro|mini|flash|pro|ultra|turbo|haiku|sonnet|opus)[-\w./:@]+)['"`]/gi;
+  const modelosExtra = [...codigo.matchAll(regexModelo)];
+  for (const m of modelosExtra) {
+    const id = m[1].toLowerCase();
+    if (!modelosEncontrados.find(x => x.modelo === id)) {
+      modelosEncontrados.push({
+        modelo: m[1],
+        provedor: '?',
+        novo: null,
+        motivo: 'Não catalogado — verifique manualmente',
+        ocorrencias: 1,
+        desatualizado: false,
+        naoConhecido: true
+      });
+    }
+  }
+
+  resultadoAnalise.modelos = modelosEncontrados;
+
+  // ── Detectar chaves ──
+  const chavesEncontradas = [];
+  for (const p of PREFIXOS_CHAVE) {
+    p.regex.lastIndex = 0;
+    const matches = [...codigo.matchAll(p.regex)];
+    if (matches.length > 0) {
+      for (const m of matches) {
+        const chave = m[1];
+        const mascarada = chave.slice(0,8) + '...' + chave.slice(-4);
+        chavesEncontradas.push({
+          mascarada,
+          provedor: p.provedor,
+          prefixo: p.prefixo,
+          ocorrencias: 1
+        });
+        resultadoAnalise.provedores.add(p.provedor);
+      }
+    }
+  }
+  resultadoAnalise.chaves = chavesEncontradas;
+
+  // ── Detectar endpoints ──
+  const endpointsEncontrados = [];
+  for (const ep of ENDPOINTS_ANTIGOS) {
+    if (codigo.includes(ep.antigo)) {
+      endpointsEncontrados.push({ ...ep, ocorrencias: (codigo.split(ep.antigo).length - 1) });
+    }
+  }
+  // Detectar qualquer URL de API
+  const regexURL = /https?:\/\/[^\s'"`,)>]+(?:api|v1|v2|generate|chat|complete|messages)[^\s'"`,)>]*/gi;
+  const urlsExtra = [...new Set([...codigo.matchAll(regexURL)].map(m => m[0]))];
+  for (const url of urlsExtra) {
+    if (!endpointsEncontrados.find(e => url.includes(e.antigo))) {
+      endpointsEncontrados.push({ antigo: url, novo: null, motivo: 'Verificar manualmente', ocorrencias: 1 });
+    }
+  }
+  resultadoAnalise.endpoints = endpointsEncontrados;
+  resultadoAnalise.provedores = [...resultadoAnalise.provedores];
+
+  // ── Renderizar resultados ──
+  renderizarResultados();
+  prepararSubstituicoes();
+
+  document.getElementById('card-resultados').style.display = 'block';
+  document.getElementById('card-subs').style.display = 'block';
+  document.getElementById('card-final').style.display = 'none';
+  document.getElementById('card-resultados').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ─────────────────────────────────────────
+// RENDERIZAR RESULTADOS
+// ─────────────────────────────────────────
+function renderizarResultados() {
+  const { provedores, modelos, chaves, endpoints } = resultadoAnalise;
+
+  // Provedores
+  document.getElementById('badge-provedores').textContent = provedores.length;
+  document.getElementById('lista-provedores').innerHTML = provedores.length === 0
+    ? '<div class="vazio">Nenhum provedor detectado</div>'
+    : provedores.map(p => `<div class="item-lista"><span class="badge badge-azul">${p}</span></div>`).join('');
+
+  // Modelos
+  document.getElementById('badge-modelos').textContent = modelos.length;
+  document.getElementById('lista-modelos').innerHTML = modelos.length === 0
+    ? '<div class="vazio">Nenhum modelo detectado</div>'
+    : modelos.map(m => {
+        const cor = m.naoConhecido ? 'badge-amarelo' : m.desatualizado ? 'badge-vermelho' : 'badge-verde';
+        const seta = m.desatualizado ? `<span class="seta">→</span><span class="item-novo">${m.novo}</span>` : '';
+        return `<div class="item-lista">
+          <span class="badge ${cor}">${m.provedor}</span>
+          <span class="item-nome">${m.modelo}</span>
+          ${seta}
+          <span class="item-info">${m.motivo} · ${m.ocorrencias}x</span>
+        </div>`;
+      }).join('');
+
+  // Chaves
+  document.getElementById('badge-chaves').textContent = chaves.length;
+  document.getElementById('lista-chaves').innerHTML = chaves.length === 0
+    ? '<div class="vazio">Nenhuma chave encontrada</div>'
+    : chaves.map(c => `<div class="item-lista">
+        <span class="badge badge-amarelo">${c.provedor}</span>
+        <span class="item-nome">${c.mascarada}</span>
+        <span class="item-info">prefixo: ${c.prefixo}</span>
+      </div>`).join('');
+
+  // Endpoints
+  document.getElementById('badge-endpoints').textContent = endpoints.length;
+  document.getElementById('lista-endpoints').innerHTML = endpoints.length === 0
+    ? '<div class="vazio">Nenhum endpoint encontrado</div>'
+    : endpoints.map(e => {
+        const cor = e.novo ? 'badge-vermelho' : 'badge-azul';
+        const seta = e.novo ? `<span class="seta">→</span><span class="item-novo">${e.novo}</span>` : '';
+        return `<div class="item-lista">
+          <span class="badge ${cor}">${e.novo ? '⚠️' : 'URL'}</span>
+          <span class="item-nome">${e.antigo}</span>
+          ${seta}
+          <span class="item-info">${e.motivo} · ${e.ocorrencias}x</span>
+        </div>`;
+      }).join('';
+
+}
+
+// ─────────────────────────────────────────
+// PREPARAR SUBSTITUIÇÕES
+// ─────────────────────────────────────────
+function prepararSubstituicoes() {
+  substituicoes = [];
+
+  // Modelos desatualizados
+  for (const m of resultadoAnalise.modelos) {
+    if (m.desatualizado && m.novo) {
+      substituicoes.push({ id: 'sub-' + substituicoes.length, antigo: m.modelo, novo: m.novo, motivo: m.motivo, ativo: true });
+    }
+  }
+
+  // Endpoints antigos
+  for (const e of resultadoAnalise.endpoints) {
+    if (e.novo) {
+      substituicoes.push({ id: 'sub-' + substituicoes.length, antigo: e.antigo, novo: e.novo, motivo: e.motivo, ativo: true });
+    }
+  }
+
+  renderizarSubstituicoes();
+}
+
+function renderizarSubstituicoes() {
+  const lista = document.getElementById('lista-subs');
+  if (substituicoes.length === 0) {
+    lista.innerHTML = '<div class="vazio">✅ Nenhuma substituição automática necessária.<br>Use o botão abaixo para adicionar manualmente.</div>';
+    return;
+  }
+
+  lista.innerHTML = substituicoes.map(s => `
+    <div class="sub-campo" id="${s.id}">
+      <input type="checkbox" ${s.ativo ? 'checked' : ''} onchange="toggleSub('${s.id}', this.checked)" style="flex-shrink:0;accent-color:var(--azul);width:16px;height:16px">
+      <span class="sub-label">De:</span>
+      <input type="text" value="${s.antigo}" onchange="atualizarSub('${s.id}','antigo',this.value)" style="color:var(--vermelho)">
+      <span class="sub-label">→ Para:</span>
+      <input type="text" value="${s.novo}" onchange="atualizarSub('${s.id}','novo',this.value)" style="color:var(--verde)">
+      <span class="item-info" style="white-space:nowrap">${s.motivo}</span>
+      <button class="btn btn-vermelho" onclick="removerSub('${s.id}')" style="padding:4px 8px;font-size:11px">✕</button>
+    </div>
+  `).join('');
+}
+
+function toggleSub(id, ativo) {
+  const s = substituicoes.find(x => x.id === id);
+  if (s) s.ativo = ativo;
+}
+
+function atualizarSub(id, campo, valor) {
+  const s = substituicoes.find(x => x.id === id);
+  if (s) s[campo] = valor;
+}
+
+function removerSub(id) {
+  substituicoes = substituicoes.filter(x => x.id !== id);
+  renderizarSubstituicoes();
+}
+
+function adicionarSubManual() {
+  const id = 'sub-' + Date.now();
+  substituicoes.push({ id, antigo: '', novo: '', motivo: 'Manual', ativo: true });
+  renderizarSubstituicoes();
+  // Focar no campo antigo do novo item
+  setTimeout(() => {
+    const el = document.querySelector(`#${id} input[type="text"]`);
+    if (el) el.focus();
+  }, 50);
+}
+
+// ─────────────────────────────────────────
+// APLICAR SUBSTITUIÇÕES
+// ─────────────────────────────────────────
+function aplicarSubstituicoes() {
+  let codigo = codigoOriginal;
+  let totalSubs = 0;
+
+  for (const s of substituicoes) {
+    if (!s.ativo || !s.antigo || !s.novo) continue;
+    const antes = codigo;
+    // Substituir todas as ocorrências (como string literal)
+    const regex = new RegExp(s.antigo.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'), 'g');
+    codigo = codigo.replace(regex, s.novo);
+    const qtd = (antes.match(regex) || []).length;
+    totalSubs += qtd;
+  }
+
+  document.getElementById('area-resultado').value = codigo;
+  document.getElementById('contador-subs').textContent =
+    `${totalSubs} substituição(ões) aplicada(s) em ${substituicoes.filter(s=>s.ativo).length} regra(s)`;
+
+  document.getElementById('card-final').style.display = 'block';
+  document.getElementById('card-final').scrollIntoView({ behavior: 'smooth' });
+  toast(`✅ ${totalSubs} substituição(ões) aplicada(s)!`);
+}
+
+// ─────────────────────────────────────────
+// BAIXAR / COPIAR
+// ─────────────────────────────────────────
+function baixarCodigo() {
+  const codigo = document.getElementById('area-resultado').value;
+  if (!codigo) { toast('⚠️ Aplique as substituições primeiro'); return; }
+  const ext = nomeArquivo.includes('.') ? '' : '.html';
+  const blob = new Blob([codigo], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nomeArquivo + ext;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('✅ Arquivo baixado!');
+}
+
+function copiarResultado() {
+  const codigo = document.getElementById('area-resultado').value;
+  if (!codigo) { toast('⚠️ Nada para copiar'); return; }
+  navigator.clipboard.writeText(codigo)
+    .then(() => toast('✅ Copiado!'))
+    .catch(() => {
+      document.getElementById('area-resultado').select();
+      document.execCommand('copy');
+      toast('✅ Copiado!');
+    });
+}
+
+function voltarParaEditar() {
+  // Coloca o resultado de volta na área de edição para mais ajustes
+  const codigo = document.getElementById('area-resultado').value;
+  if (codigo) {
+    document.getElementById('area-colar').value = codigo;
+    codigoOriginal = codigo;
+    toast('↩️ Código movido para edição');
+  }
+  document.getElementById('card-final').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>

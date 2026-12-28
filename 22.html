@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<script id="sem-cache">if("serviceWorker"in navigator)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});if(window.caches)caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})}).catch(function(){});</script>
+<style id="tela-firme">html{height:100%;overflow:hidden;overscroll-behavior:auto!important}body{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}</style><script id="tela-firme-guarda">(function(){var K="tela-firme:desligada";function desligar(){var s=document.getElementById("tela-firme");if(s)s.remove();var n=document.createElement("style");n.textContent="html,body{overscroll-behavior:auto!important}";(document.head||document.documentElement).appendChild(n);}try{if(localStorage.getItem(K)==="1"){desligar();return;}}catch(e){}var y0=0,el=null,p0=0,falhas=0;function rol(n){for(;n&&n.nodeType===1;n=n.parentElement){var c=getComputedStyle(n);if(/(auto|scroll)/.test(c.overflowY)&&n.scrollHeight>n.clientHeight+2)return n;}return null;}addEventListener("touchstart",function(e){if(e.touches.length!==1){el=null;return;}y0=e.touches[0].clientY;el=rol(e.target);p0=el?el.scrollTop:0;},{passive:true,capture:true});addEventListener("touchend",function(e){if(!el)return;var dy=e.changedTouches[0].clientY-y0;if(Math.abs(dy)<60)return;var a=el,pp=p0,max=a.scrollHeight-a.clientHeight,podia=dy<0?pp<max-2:pp>2;if(!podia)return;setTimeout(function(){if(Math.abs(a.scrollTop-pp)<1){falhas++;if(falhas>=2){try{localStorage.setItem(K,"1")}catch(x){}desligar();}}else falhas=0;},300);},{passive:true,capture:true});})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>SK Editor Jurídico v2 - Combinador</title>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <!-- Tailwind CSS para manter o design idêntico ao seu -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            darkBg: '#0f1a0a',
+            panelBg: '#0d1309',
+            borderGreen: '#2d4a1e',
+            textGreen: '#a8d5a2',
+            brandGreen: '#7ec87a',
+            focusGreen: '#5aab56',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbar para ficar bonito */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f1a0a; }
+    ::-webkit-scrollbar-thumb { background: #2d4a1e; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #5aab56; }
+  </style>
+</head>
+<body class="bg-darkBg text-textGreen font-sans min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-panelBg border-b border-borderGreen p-4 flex flex-col md:flex-row justify-between items-center gap-4">
+    <div>
+      <h1 class="text-brandGreen font-bold text-xl flex items-center gap-2">
+        <span>🔧</span> SK Editor Jurídico v2
+      </h1>
+      <p class="text-xs text-[#6b8f68]">Seu ambiente de desenvolvimento e combinação de códigos sem complicação</p>
+    </div>
+    <div class="flex gap-2">
+      <button onclick="showSection('editor')" class="nav-btn bg-borderGreen text-brandGreen px-4 py-2 rounded-lg text-sm font-semibold hover:bg-focusGreen hover:text-darkBg transition-all">📂 Editor & ZIP</button>
+      <button onclick="showSection('combinar')" class="nav-btn bg-borderGreen text-brandGreen px-4 py-2 rounded-lg text-sm font-semibold hover:bg-focusGreen hover:text-darkBg transition-all">🔗 Combinar Apps</button>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="flex-1 flex flex-col md:flex-row overflow-hidden h-[calc(100vh-80px)]">
+    
+    <!-- SEÇÃO 1: EDITOR E IMPORTADOR DE ZIP -->
+    <section id="section-editor" class="flex-1 flex flex-col p-4 space-y-4 overflow-y-auto">
+      <div class="bg-panelBg border border-borderGreen rounded-xl p-4">
+        <h2 class="text-brandGreen font-bold mb-2 flex items-center gap-2">📥 Importar Projeto Base</h2>
+        <p class="text-xs text-[#6b8f68] mb-4">Carregue o ZIP do seu projeto jurídico ou de qualquer outro app para analisar o código real.</p>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="border border-dashed border-borderGreen p-4 rounded-lg text-center">
+            <label class="block text-xs font-semibold mb-2 text-focusGreen">SELECIONAR ARQUIVO ZIP</label>
+            <input type="file" id="zipInput" accept=".zip" class="hidden">
+            <button onclick="document.getElementById('zipInput').click()" class="bg-borderGreen text-brandGreen px-4 py-2 rounded-lg text-xs hover:bg-focusGreen hover:text-darkBg transition-all">Escolher ZIP</button>
+            <span id="zipName" class="block text-[10px] mt-2 text-[#6b8f68]">Nenhum arquivo selecionado</span>
+          </div>
+          
+          <div class="border border-dashed border-borderGreen p-4 rounded-lg text-center">
+            <label class="block text-xs font-semibold mb-2 text-focusGreen">REPOSITÓRIO GITHUB</label>
+            <input type="text" id="githubUrl" placeholder="https://github.com/usuario/projeto" class="w-full bg-darkBg border border-borderGreen rounded-lg px-3 py-1 text-xs text-textGreen placeholder-[#3d6e2a] outline-none mb-2">
+            <button onclick="loadFromGitHub()" class="bg-borderGreen text-brandGreen px-4 py-2 rounded-lg text-xs hover:bg-focusGreen hover:text-darkBg transition-all">Baixar do GitHub</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lista de Arquivos e Visualizador -->
+      <div class="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4 min-h-[300px]">
+        <div class="bg-panelBg border border-borderGreen rounded-xl p-3 flex flex-col">
+          <h3 class="text-xs font-bold text-brandGreen uppercase mb-2">📁 Arquivos do Projeto</h3>
+          <input type="text" id="search" placeholder="Buscar arquivo..." onkeyup="filterFiles()" class="bg-darkBg border border-borderGreen rounded-lg px-3 py-1.5 text-xs text-textGreen placeholder-[#3d6e2a] outline-none mb-2">
+          <div id="fileList" class="flex-1 overflow-y-auto space-y-1 text-xs">
+            <p class="text-[#6b8f68] italic p-2">Nenhum projeto carregado ainda...</p>
+          </div>
+        </div>
+        
+        <div class="md:col-span-2 bg-panelBg border border-borderGreen rounded-xl p-3 flex flex-col">
+          <div class="flex justify-between items-center mb-2">
+            <h3 id="currentFileName" class="text-xs font-bold text-brandGreen uppercase">📝 Visualizador de Código</h3>
+            <button onclick="copyCode()" class="text-[10px] bg-borderGreen text-brandGreen px-2 py-1 rounded hover:bg-focusGreen hover:text-darkBg">Copiar Código</button>
+          </div>
+          <textarea id="fileContent" readonly class="flex-1 w-full bg-darkBg border border-borderGreen rounded-lg p-3 text-xs font-mono text-textGreen outline-none resize-none" placeholder="Selecione um arquivo ao lado para visualizar ou editar..."></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 2: COMBINAR APLICATIVOS (Sua ferramenta adaptada!) -->
+    <section id="section-combinar" class="flex-1 flex flex-col p-4 space-y-4 overflow-y-auto hidden">
+      <div class="bg-panelBg border border-borderGreen rounded-xl p-4 flex flex-col space-y-4">
+        <div class="flex justify-between items-center border-b border-borderGreen pb-2">
+          <div>
+            <h2 class="text-brandGreen font-bold text-lg flex items-center gap-2">🔗 Combinar Projetos & Códigos</h2>
+            <p class="text-xs text-[#6b8f68]">Monte a estrutura ideal e gere o prompt perfeito para a IA unificar seus códigos.</p>
+          </div>
+          <button onclick="clearAllCombiner()" class="flex items-center gap-1 text-xs px-2 py-1 rounded-lg border border-borderGreen text-focusGreen hover:bg-borderGreen hover:text-brandGreen transition-all">
+            🧹 Limpar Tudo
+          </button>
+        </div>
+
+        <!-- Objetivo -->
+        <div>
+          <label class="block text-focusGreen text-xs font-semibold mb-1">🎯 Objetivo do Aplicativo Final</label>
+          <textarea id="combinerGoal" rows="2" placeholder="Ex: Quero unificar meu PWA Jurídico com a função de gerar relatórios em PDF e salvar no banco Neon..." class="w-full bg-darkBg border border-borderGreen rounded-lg px-3 py-2 text-sm text-textGreen placeholder-[#3d6e2a] outline-none focus:border-focusGreen resize-none"></textarea>
+        </div>
+
+        <!-- Lista de Apps a Combinar -->
+        <div id="appsContainer" class="space-y-4">
+          <!-- Os cards de apps serão gerados dinamicamente aqui -->
+        </div>
+
+        <!-- Botões de Ação -->
+        <div class="flex flex-col sm:flex-row gap-2 pt-2">
+          <button onclick="addAppCard()" class="flex-1 py-2.5 border border-dashed border-borderGreen rounded-xl text-focusGreen text-xs font-bold hover:border-focusGreen hover:bg-[#0d2210] transition-colors">
+            ➕ Adicionar Outro App/Código
+          </button>
+          <button onclick="generateSuperPrompt()" class="flex-1 py-2.5 bg-borderGreen hover:bg-focusGreen hover:text-darkBg text-brandGreen font-bold text-xs rounded-xl transition-all">
+            ✨ Gerar Prompt de Unificação
+          </button>
+        </div>
+
+        <!-- Prompt Gerado -->
+        <div id="promptResultContainer" class="hidden bg-darkBg border border-borderGreen rounded-xl overflow-hidden mt-4">
+          <div class="flex items-center justify-between px-3 py-2 bg-borderGreen/30 border-b border-borderGreen">
+            <span class="text-brandGreen text-xs font-bold">📋 Prompt Pronto para Copiar</span>
+            <button onclick="copyGeneratedPrompt()" class="text-xs bg-borderGreen text-brandGreen px-3 py-1 rounded hover:bg-focusGreen hover:text-darkBg transition-all">
+              Copiar Prompt
+            </button>
+          </div>
+          <textarea id="generatedPromptTextarea" rows="8" class="w-full bg-darkBg p-3 text-xs text-[#8cba89] font-mono leading-relaxed outline-none resize-none" readonly></textarea>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ==================== ESTADO GLOBAL ====================
+    let currentFiles = [];
+    let fileContents = {};
+    let appsToCombine = [];
+
+    // ==================== NAVEGAÇÃO DE SEÇÕES ====================
+    function showSection(sectionId) {
+      document.getElementById('section-editor').classList.toggle('hidden', sectionId !== 'editor');
+      document.getElementById('section-combinar').classList.toggle('hidden', sectionId !== 'combinar');
+    }
+
+    // ==================== CONTROLE DO ZIP & GITHUB ====================
+    document.getElementById('zipInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      document.getElementById('zipName').innerText = file.name;
+      
+      const buffer = await file.arrayBuffer();
+      const zip = await JSZip.loadAsync(buffer);
+      processZip(zip);
+    });
+
+    function processZip(zip) {
+      currentFiles = [];
+      fileContents = {};
+
+      zip.forEach((path, entry) => {
+        if (!entry.dir) currentFiles.push(path);
+      });
+
+      currentFiles.sort();
+
+      let promises = currentFiles.map(async (path) => {
+        const lower = path.toLowerCase();
+        if (lower.match(/\.(js|ts|tsx|jsx|html|css|json|md|txt|sql)$/)) {
+          try {
+            fileContents[path] = await zip.file(path).async('string');
+          } catch(e) {
+            fileContents[path] = "[Erro ao ler arquivo]";
+          }
+        } else {
+          fileContents[path] = "[Arquivo binário ou não suportado para leitura direta]";
+        }
+      });
+
+      Promise.all(promises).then(() => {
+        renderFileList();
+        alert("Projeto carregado com sucesso! Arquivos prontos no visualizador.");
+      });
+    }
+
+    function renderFileList() {
+      const container = document.getElementById('fileList');
+      if (currentFiles.length === 0) {
+        container.innerHTML = '<p class="text-[#6b8f68] italic p-2">Nenhum arquivo encontrado.</p>';
+        return;
+      }
+      container.innerHTML = currentFiles.map(file => 
+        `<div class="p-1.5 hover:bg-borderGreen/30 rounded cursor-pointer truncate border-b border-borderGreen/10" onclick="openFile('${file}')">📄 ${file}</div>`
+      ).join('');
+    }
+
+    function openFile(filename) {
+      document.getElementById('currentFileName').innerText = `📝 ${filename}`;
+      document.getElementById('fileContent').value = fileContents[filename] || "";
+    }
+
+    function filterFiles() {
+      const term = document.getElementById('search').value.toLowerCase();
+      const filtered = currentFiles.filter(f => f.toLowerCase().includes(term));
+      const container = document.getElementById('fileList');
+      container.innerHTML = filtered.map(file => 
+        `<div class="p-1.5 hover:bg-borderGreen/30 rounded cursor-pointer truncate border-b border-borderGreen/10" onclick="openFile('${file}')">📄 ${file}</div>`
+      ).join('');
+    }
+
+    function copyCode() {
+      const content = document.getElementById('fileContent').value;
+      navigator.clipboard.writeText(content);
+      alert("Código copiado para a área de transferência!");
+    }
+
+    async function loadFromGitHub() {
+      let url = document.getElementById('githubUrl').value.trim();
+      if (!url) return alert("Por favor, cole o link do repositório GitHub.");
+      
+      // Converte URL normal do GitHub para URL de download do ZIP da API
+      if (url.includes('github.com') && !url.includes('api.github.com')) {
+        url = url.replace('github.com', 'api.github.com/repos') + '/zipball/main';
+      }
+
+      try {
+        alert("Baixando repositório do GitHub... Aguarde.");
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error("Erro ao acessar repositório. Verifique se ele é público.");
+        const blob = await resp.blob();
+        const buffer = await blob.arrayBuffer();
+        const zip = await JSZip.loadAsync(buffer);
+        processZip(zip);
+      } catch(e) {
+        alert("Falha ao baixar: " + e.message);
+      }
+    }
+
+    // ==================== LÓGICA DO COMBINADOR (ADAPTADA) ====================
+    const STORAGE_KEY = "sk-combinador:v1";
+
+    function createEmptyApp() {
+      return {
+        id: Math.random().toString(36).slice(2, 9),
+        name: "",
+        sourceType: "github", // github ou zip
+        sourceLocation: "",   // URL do GitHub ou nome do arquivo ZIP
+        works: "",
+        broken: ""
+      };
+    }
+
+    // Salvar estado no LocalStorage automaticamente
+    function saveCombinerState() {
+      const goal = document.getElementById('combinerGoal').value;
+      const state = { apps: appsToCombine, goal: goal };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // Carregar estado salvo
+    function loadCombinerState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appsToCombine = parsed.apps || [];
+          document.getElementById('combinerGoal').value = parsed.goal || "";
+        }
+      } catch(e) {
+        console.log("Erro ao carregar cache do combinador:", e);
+      }
+      
+      if (appsToCombine.length === 0) {
+        appsToCombine.push(createEmptyApp());
+      }
+      renderAppCards();
+    }
+
+    function renderAppCards() {
+      const container = document.getElementById('appsContainer');
+      container.innerHTML = appsToCombine.map((app, idx) => `
+        <div class="bg-panelBg border border-borderGreen rounded-xl p-4 space-y-3 relative">
+          <div class="flex justify-between items-center">
+            <span class="text-brandGreen text-xs font-bold uppercase tracking-wider">📦 Código/App de Origem #${idx + 1}</span>
+            ${appsToCombine.length > 1 ? `
+              <button onclick="removeAppCard('${app.id}')" class="text-xs text-red-400 hover:text-red-300 transition-colors">
+                ❌ Remover
+              </button>
+            ` : ''}
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-focusGreen text-[11px] font-semibold mb-1">Nome de Identificação</label>
+              <input type="text" value="${app.name}" onchange="updateAppField('${app.id}', 'name', this.value)" placeholder="Ex: PWA Jurídico Base" class="w-full bg-darkBg border border-borderGreen rounded-lg px-3 py-1.5 text-xs text-textGreen placeholder-[#3d6e2a] outline-none">
+            </div>
+            <div>
+              <label class="block text-focusGreen text-[11px] font-semibold mb-1">Origem do Código</label>
+              <select onchange="updateAppField('${app.id}', 'sourceType', this.value)" class="w-full bg-darkBg border border-borderGreen rounded-lg px-3 py-1.5 text-xs text-textGreen outline-none">
+                <option value="github" ${app.sourceType === 'github' ? 'selected' : ''}>Repositório GitHub</option>
+                <option value="zip" ${app.sourceType === 'zip' ? 'selected' : ''}>Arquivo ZIP local</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-focusGreen text-[11px] font-semibold mb-1">Endereço / Nome do Arquivo</label>
+              <input type="text" value="${app.sourceLocation}" onchange="updateAppField('${app.id}', 'sourceLocation', this.value)" placeholder="Link do GitHub ou nome do ZIP" class="w-full bg-darkBg border border-borderGreen rounded-lg px-3 py-1.5 text-xs text-textGreen placeholder-[#3d6e2a] outline-none">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-focusGreen text-[11px] font-semibold mb-1">✅ O que funciona perfeitamente e deve ser mantido</label>
+              <textarea rows="2" onchange="updateAppField('${app.id}', 'works', this.value)" placeholder="Ex: O sistema de importação de ZIP de 70 mil arquivos funciona muito bem no arquivo app.js..." class="w-full bg-darkBg border border-borderGreen rounded-lg px-3 py-2 text-xs text-textGreen placeholder-[#3d6e2a] outline-none focus:border-focusGreen resize-none">${app.works}</textarea>
+            </div>
+            <div>
+              <label class="block text-focusGreen text-[11px] font-semibold mb-1">❌ O que está quebrado ou precisa ser refeito</label>
+              <textarea rows="2" onchange="updateAppField('${app.id}', 'broken', this.value)" placeholder="Ex: A tela de preview ao vivo dá tela azul quando clica no botão de renderizar..." class="w-full bg-darkBg border border-borderGreen rounded-lg px-3 py-2 text-xs text-textGreen placeholder-[#3d6e2a] outline-none focus:border-focusGreen resize-none">${app.broken}</textarea>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addAppCard() {
+      appsToCombine.push(createEmptyApp());
+      renderAppCards();
+      saveCombinerState();
+    }
+
+    function removeAppCard(id) {
+      appsToCombine = appsToCombine.filter(app => app.id !== id);
+      renderAppCards();
+      saveCombinerState();
+    }
+
+    function updateAppField(id, field, value) {
+      appsToCombine = appsToCombine.map(app => app.id === id ? { ...app, [field]: value } : app);
+      saveCombinerState();
+    }
+
+    function clearAllCombiner() {
+      if (confirm("Tem certeza que deseja limpar todos os dados do combinador?")) {
+        appsToCombine = [createEmptyApp()];
+        document.getElementById('combinerGoal').value = "";
+        document.getElementById('promptResultContainer').classList.add('hidden');
+        renderAppCards();
+        saveCombinerState();
+      }
+    }
+
+    // ==================== GERADOR DE SUPER PROMPT ====================
+    function generateSuperPrompt() {
+      const goal = document.getElementById('combinerGoal').value.trim();
+      const filledApps = appsToCombine.filter(app => app.name.trim() || app.sourceLocation.trim() || app.works.trim() || app.broken.trim());
+
+      if (filledApps.length === 0) {
+        alert("Por favor, preencha pelo menos um aplicativo ou código de origem.");
+        return;
+      }
+
+      let prompt = `Estou usando o SK Editor Jurídico v2 e preciso unificar códigos de projetos diferentes em uma única versão estável.
+
+🎯 OBJETIVO DO PROJETO UNIFICADO:
+${goal ? goal : "Combinar os códigos mantendo a estabilidade e eliminando erros de dependência/Replit."}
+
+--------------------------------------------------
+📦 FONTES DE CÓDIGO A SEREM ANALISADAS:
+`;
+
+      filledApps.forEach((app, idx) => {
+        prompt += `\n[CÓDIGO ${idx + 1}: ${app.name || 'Sem Nome'}]\n`;
+        prompt += `- Origem: ${app.sourceType === 'github' ? 'Repositório GitHub' : 'Arquivo ZIP'}\n`;
+        prompt += `- Endereço/Referência: ${app.sourceLocation || 'Não especificado'}\n`;
+        prompt += `- ✅ O QUE FUNCIONA E DEVE SER MANTIDO:\n  ${app.works || 'Não especificado'}\n`;
+        prompt += `- ❌ O QUE ESTÁ QUEBRADO E DEVE SER CORRIGIDO:\n  ${app.broken || 'Não especificado'}\n`;
+      });
+
+      prompt += `
+--------------------------------------------------
+🛠️ INSTRUÇÕES DE ARQUITETURA PARA A IA (CRÍTICAS):
+1. NÃO comece o projeto do zero. Aproveite a lógica de importação de arquivos pesados e persistência local que já funciona.
+2. Remova qualquer dependência desnecessária do Replit (como arquivos .replit, replit.nix ou pacotes que dependem de terminal).
+3. O projeto final deve rodar como um PWA de arquivo único (HTML/JS) ou uma estrutura limpa de Vite+React que possa ser aberta diretamente no navegador sem precisar de servidores locais complexos.
+4. Explique detalhadamente quais partes de código você unificou e de qual arquivo original elas vieram.
+5. Apresente o código pronto e limpo para ser copiado.
+
+Por favor, analise a estrutura e me dê o plano de unificação e o código corrigido.`;
+
+      document.getElementById('generatedPromptTextarea').value = prompt;
+      document.getElementById('promptResultContainer').classList.remove('hidden');
+      document.getElementById('promptResultContainer').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function copyGeneratedPrompt() {
+      const txt = document.getElementById('generatedPromptTextarea');
+      txt.select();
+      document.execCommand('copy');
+      alert("Prompt copiado com sucesso! Agora você pode colar na IA (Gemini, ChatGPT, etc.) para ela gerar o código unificado.");
+    }
+
+    // Inicialização
+    window.onload = () => {
+      loadCombinerState();
+    };
+  </script>
+</body>
+</html>
